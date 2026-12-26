@@ -70,6 +70,18 @@ class ErrorFormatTest {
     expectProblem(call(get("/api/v1/anything")), 404, "NOT_FOUND");
   }
 
+  /** An endpoint without a rule in SecurityConfig belongs to owners. For others it is missing. */
+  @Test
+  void FRAUTH04_newEndpointIsClosedToTenants() throws Exception {
+    mvc.perform(get("/test/param?size=1").with(user("test").roles("OWNER")))
+        .andExpect(status().isOk());
+
+    expectProblem(
+        mvc.perform(get("/test/param?size=1").with(user("test").roles("TENANT"))),
+        404,
+        "NOT_FOUND");
+  }
+
   @Test
   void invalidBodyListsTheFields() throws Exception {
     expectProblem(call(json("{\"name\":\"\"}")), 400, "VALIDATION_ERROR")
@@ -123,7 +135,7 @@ class ErrorFormatTest {
   }
 
   private ResultActions call(MockHttpServletRequestBuilder request) throws Exception {
-    return mvc.perform(request.with(user("test")));
+    return mvc.perform(request.with(user("test").roles("OWNER")));
   }
 
   private static MockHttpServletRequestBuilder json(String body) {

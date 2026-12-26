@@ -5,6 +5,11 @@ public class AppException extends RuntimeException {
 
   private final ErrorCode code;
 
+  /** For codes whose title says it all. */
+  public AppException(ErrorCode code) {
+    this(code, null);
+  }
+
   public AppException(ErrorCode code, String detail) {
     super(detail);
     this.code = code;

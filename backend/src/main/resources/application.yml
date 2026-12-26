@@ -13,6 +13,14 @@ spring:
     # Otherwise Spring Boot creates a default user and logs its password
     exclude: org.springframework.boot.security.autoconfigure.UserDetailsServiceAutoConfiguration
 
+server:
+  # Behind nginx, the address of the client is in X-Forwarded-For
+  forward-headers-strategy: native
+
+app:
+  jwt-secret: ${JWT_SECRET:}
+  frontend-origin: ${FRONTEND_ORIGIN:http://localhost:5173}
+
 management:
   endpoints:
     web:
