@@ -10,6 +10,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -34,6 +35,12 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
   @ExceptionHandler
   ProblemDetail handle(AuthenticationException ex) {
     return Problems.of(ErrorCode.UNAUTHENTICATED, null);
+  }
+
+  /** The wrong role gets the same answer as a missing page (AT-01). */
+  @ExceptionHandler
+  ProblemDetail handle(AccessDeniedException ex) {
+    return Problems.of(ErrorCode.NOT_FOUND, null);
   }
 
   /** The cause goes to the log only. The client gets the trace id to look it up. */

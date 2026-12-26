@@ -5,8 +5,12 @@ import org.springframework.http.HttpStatus;
 /** Error codes of SRS appendix B. Each phase adds the codes it uses. */
 public enum ErrorCode {
   VALIDATION_ERROR(HttpStatus.BAD_REQUEST, "Dữ liệu gửi lên chưa hợp lệ"),
+  TOKEN_INVALID(HttpStatus.BAD_REQUEST, "Liên kết không dùng được"),
   UNAUTHENTICATED(HttpStatus.UNAUTHORIZED, "Bạn cần đăng nhập"),
-  NOT_FOUND(HttpStatus.NOT_FOUND, "Không tìm thấy dữ liệu");
+  INVALID_CREDENTIALS(HttpStatus.UNAUTHORIZED, "Sai email hoặc mật khẩu"),
+  NOT_FOUND(HttpStatus.NOT_FOUND, "Không tìm thấy dữ liệu"),
+  EMAIL_TAKEN(HttpStatus.CONFLICT, "Email đã có người dùng"),
+  TOO_MANY_ATTEMPTS(HttpStatus.TOO_MANY_REQUESTS, "Đăng nhập sai quá nhiều lần");
 
   private final HttpStatus status;
   private final String title;

@@ -8,10 +8,12 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 @TestConfiguration(proxyBeanMethods = false)
 class PostgresConfig {
 
+  /** One server for all application contexts. Same image as docker-compose.yml. */
+  private static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:18-alpine");
+
   @Bean
   @ServiceConnection
   PostgreSQLContainer postgres() {
-    // Same image as docker-compose.yml
-    return new PostgreSQLContainer("postgres:18-alpine");
+    return POSTGRES;
   }
 }

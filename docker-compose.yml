@@ -29,8 +29,12 @@ services:
       DATABASE_URL: ${DATABASE_URL:-jdbc:postgresql://postgres:5432/qlpt}
       DATABASE_USER: ${DATABASE_USER:-qlpt}
       DATABASE_PASSWORD: ${DATABASE_PASSWORD:-qlpt}
+      # Empty: the backend makes up a key that lasts until it restarts
+      JWT_SECRET: ${JWT_SECRET:-}
+      FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:-http://localhost:5173}
     ports:
-      - "8080:8080"
+      # This machine only: the backend believes X-Forwarded-For, which nginx sets
+      - "127.0.0.1:8080:8080"
     depends_on:
       postgres:
         condition: service_healthy
