@@ -15,7 +15,13 @@ import org.springframework.context.annotation.Import;
  */
 @Target(ElementType.TYPE)
 @Retention(RetentionPolicy.RUNTIME)
-@SpringBootTest(properties = "JWT_SECRET=" + TestData.JWT_SECRET)
+@SpringBootTest(
+    properties = {
+      "JWT_SECRET=" + TestData.JWT_SECRET,
+      "APP_ENCRYPTION_KEY=" + TestData.ENCRYPTION_KEY,
+      "APP_PUBLIC_URL=https://qlpt.example.com",
+      "ELECTRICITY_WARN_PRICE=2518"
+    })
 @AutoConfigureMockMvc
 @Import({PostgresConfig.class, TestClock.Config.class, TestData.class, Overlap.class})
 @ExtendWith(CleanStart.class)

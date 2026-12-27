@@ -1,5 +1,6 @@
 package vn.qlpt;
 
+import java.util.LinkedHashMap;
 import java.util.Map;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
@@ -21,6 +22,15 @@ public final class Requests {
 
   public static MockHttpServletRequestBuilder post(String path, Map<String, ?> body) {
     return send(HttpMethod.POST, "/api/v1" + path, body);
+  }
+
+  /** Like Map.of, but keeps the order and allows null, which means "empty this field". */
+  public static Map<String, Object> body(Object... namesAndValues) {
+    Map<String, Object> body = new LinkedHashMap<>();
+    for (int i = 0; i < namesAndValues.length; i += 2) {
+      body.put((String) namesAndValues[i], namesAndValues[i + 1]);
+    }
+    return body;
   }
 
   public static MockHttpServletRequestBuilder send(

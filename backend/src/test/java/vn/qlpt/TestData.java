@@ -23,6 +23,9 @@ public class TestData {
 
   static final String JWT_SECRET = "only-for-tests-only-for-tests-only-for-tests";
 
+  /** 32 zero bytes */
+  static final String ENCRYPTION_KEY = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
+
   public static final String PASSWORD = "mat-khau-cu";
 
   /** Low cost, so that logging in does not slow the tests down. */
@@ -76,6 +79,108 @@ public class TestData {
 
   public void link(UUID profile, Account tenant) {
     jdbc.update("UPDATE tenants SET user_id = ? WHERE id = ?", tenant.id(), profile);
+  }
+
+  public UUID property(Account owner) {
+    return jdbc.queryForObject(
+        "INSERT INTO properties (owner_id, name, address) VALUES (?, 'Hoa Mai', '1 Đường Thử') RETURNING id",
+        UUID.class,
+        owner.id());
+  }
+
+  public UUID room(UUID property, String code) {
+    return jdbc.queryForObject(
+        "INSERT INTO rooms (property_id, code, base_rent) VALUES (?, ?, 2500000) RETURNING id",
+        UUID.class,
+        property,
+        code);
+  }
+
+  /** Electricity, metered and still without a price. */
+  public UUID electricity(UUID property) {
+    return jdbc.queryForObject(
+        """
+        INSERT INTO services (property_id, name, kind, utility, unit)
+        VALUES (?, 'Điện', 'METERED', 'ELECTRICITY', 'kWh') RETURNING id
+        """,
+        UUID.class,
+        property);
+  }
+
+  public UUID price(UUID service, String effectiveFrom, String unitPrice) {
+    return jdbc.queryForObject(
+        """
+        INSERT INTO service_prices (service_id, effective_from, model, unit_price)
+        VALUES (?, ?::date, 'FLAT', ?::numeric) RETURNING id
+        """,
+        UUID.class,
+        service,
+        effectiveFrom,
+        unitPrice);
+  }
+
+  public UUID bankAccount(Account owner) {
+    return jdbc.queryForObject(
+        """
+        INSERT INTO bank_accounts
+          (owner_id, bank_bin, bank_name, account_number, account_holder, webhook_secret_enc)
+        VALUES (?, '970436', 'Vietcombank', ?, 'CHU TRO MAU', '\\x00') RETURNING id
+        """,
+        UUID.class,
+        owner.id(),
+        "%010d".formatted(sequence.incrementAndGet()));
+  }
+
+  /** P4 brings the endpoints that create contracts. */
+  public UUID contract(Account owner, UUID room, String status) {
+    return jdbc.queryForObject(
+        """
+        INSERT INTO contracts (owner_id, room_id, tenant_id, status, start_date, billing_from,
+                               monthly_rent, occupant_count, cancel_reason)
+        VALUES (?, ?, ?, ?, '2027-03-01', '2027-03-01', 2500000, 2, ?) RETURNING id
+        """,
+        UUID.class,
+        owner.id(),
+        room,
+        profile(owner, null),
+        status,
+        status.equals("CANCELLED") ? "MUTUAL" : null);
+  }
+
+  /** P5 brings the endpoints that create invoices. This one has a line that used the price. */
+  public void invoiceWithPrice(Account owner, UUID contract, UUID price, String status) {
+    UUID invoice =
+        jdbc.queryForObject(
+            """
+            INSERT INTO invoices (owner_id, contract_id, type, period, total_amount)
+            VALUES (?, ?, 'MONTHLY', '2027-04', 211200) RETURNING id
+            """,
+            UUID.class,
+            owner.id(),
+            contract);
+    jdbc.update(
+        """
+        INSERT INTO invoice_lines (invoice_id, kind, price_id, description, quantity, unit_price, amount)
+        VALUES (?, 'METERED', ?, 'Điện', 88, 2400, 211200)
+        """,
+        invoice,
+        price);
+    if (!status.equals("DRAFT")) {
+      jdbc.update(
+          """
+          UPDATE invoices SET status = ?, issue_date = '2027-04-01', due_date = '2027-04-06',
+                 payment_code = ?, void_reason = ? WHERE id = ?
+          """,
+          status,
+          "PT%08d".formatted(sequence.incrementAndGet()),
+          status.equals("VOID") ? "Nhập nhầm" : null,
+          invoice);
+    }
+  }
+
+  /** The API as this person sees it. */
+  public ApiClient client(Account account) throws Exception {
+    return new ApiClient(mvc, login(account).accessToken());
   }
 
   public Session login(Account account) throws Exception {
