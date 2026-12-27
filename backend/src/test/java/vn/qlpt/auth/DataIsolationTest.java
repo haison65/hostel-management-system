@@ -1,8 +1,10 @@
 package vn.qlpt.auth;
 
+import static java.util.Map.entry;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static vn.qlpt.Requests.bearer;
+import static vn.qlpt.Requests.body;
 import static vn.qlpt.Requests.send;
 
 import java.util.List;
@@ -31,16 +33,63 @@ import vn.qlpt.TestData.Account;
 class DataIsolationTest {
 
   /** Owner A has data. Owner B and another tenant of owner A must not reach it. */
-  record World(Account ownerA, Account ownerB, Account otherTenant, UUID profileOfA) {}
+  record World(
+      Account ownerA,
+      Account ownerB,
+      Account otherTenant,
+      UUID profileOfA,
+      UUID property,
+      UUID room,
+      UUID service,
+      UUID price,
+      UUID bankAccount) {}
 
   /** Who may use the endpoint, which ids of owner A go into the path, and a valid body. */
   record Case(
       Function<World, Account> rightfulUser, Function<World, Object[]> ids, Map<String, ?> body) {}
 
+  /** An endpoint of owners with one id in its path. */
+  private static Case ofOwner(Function<World, UUID> id, Map<String, ?> body) {
+    return new Case(World::ownerA, w -> new Object[] {id.apply(w)}, body);
+  }
+
+  private static final Map<String, ?> NO_BODY = Map.of();
+
+  private static final Map<String, ?> PRICE =
+      Map.of("effectiveFrom", "2027-04-15", "model", "FLAT", "unitPrice", 2300);
+
   private static final Map<String, Case> CASES =
-      Map.of(
-          "POST /api/v1/tenants/{id}/invite",
-          new Case(World::ownerA, w -> new Object[] {w.profileOfA()}, Map.of()));
+      Map.ofEntries(
+          entry("GET /api/v1/properties/{id}", ofOwner(World::property, NO_BODY)),
+          entry("PATCH /api/v1/properties/{id}", ofOwner(World::property, Map.of("name", "Mới"))),
+          entry("POST /api/v1/properties/{id}/archive", ofOwner(World::property, NO_BODY)),
+          entry("GET /api/v1/properties/{id}/rooms", ofOwner(World::property, NO_BODY)),
+          entry(
+              "POST /api/v1/properties/{id}/rooms",
+              ofOwner(World::property, Map.of("codes", List.of("P999"), "baseRent", 2500000))),
+          entry("PATCH /api/v1/rooms/{id}", ofOwner(World::room, Map.of("baseRent", 1))),
+          entry("GET /api/v1/properties/{id}/services", ofOwner(World::property, NO_BODY)),
+          entry(
+              "POST /api/v1/properties/{id}/services",
+              ofOwner(
+                  World::property,
+                  body("name", "Rác", "kind", "FIXED", "unit", "tháng", "price", PRICE))),
+          entry("PATCH /api/v1/services/{id}", ofOwner(World::service, Map.of("active", false))),
+          entry("GET /api/v1/services/{id}/prices", ofOwner(World::service, NO_BODY)),
+          entry("POST /api/v1/services/{id}/prices", ofOwner(World::service, PRICE)),
+          entry("PATCH /api/v1/prices/{id}", ofOwner(World::price, Map.of("unitPrice", 1))),
+          entry("DELETE /api/v1/prices/{id}", ofOwner(World::price, NO_BODY)),
+          entry(
+              "PATCH /api/v1/bank-accounts/{id}",
+              ofOwner(World::bankAccount, Map.of("active", false))),
+          entry(
+              "POST /api/v1/bank-accounts/{id}/rotate-secret",
+              ofOwner(World::bankAccount, NO_BODY)),
+          entry("GET /api/v1/tenants/{id}", ofOwner(World::profileOfA, NO_BODY)),
+          entry(
+              "PATCH /api/v1/tenants/{id}",
+              ofOwner(World::profileOfA, Map.of("fullName", "Người khác"))),
+          entry("POST /api/v1/tenants/{id}/invite", ofOwner(World::profileOfA, NO_BODY)));
 
   /** SRS 7.2: open to everyone. The SePay webhook joins them in P6. */
   private static final List<String> PUBLIC =
@@ -59,8 +108,18 @@ class DataIsolationTest {
     Account ownerA = data.owner();
     Account otherTenant = data.tenant();
     data.link(data.profile(ownerA, otherTenant.email()), otherTenant);
+    UUID property = data.property(ownerA);
+    UUID service = data.electricity(property);
     return new World(
-        ownerA, data.owner(), otherTenant, data.profile(ownerA, "nguoithue01@example.com"));
+        ownerA,
+        data.owner(),
+        otherTenant,
+        data.profile(ownerA, "nguoithue01@example.com"),
+        property,
+        data.room(property, "P101"),
+        service,
+        data.price(service, "2027-01-01", "2400"),
+        data.bankAccount(ownerA));
   }
 
   /** For example "POST /api/v1/tenants/{id}/invite". */
