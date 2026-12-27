@@ -9,6 +9,13 @@ spring:
     open-in-view: false
     hibernate:
       ddl-auto: validate
+  jackson:
+    deserialization:
+      # Money is whole dong. By default 2500000.9 would become 2500000 without an error.
+      accept-float-as-int: false
+      # In a PATCH, a field that is missing stays (null) and a field that is null is emptied
+      # (an empty Optional). By default both would be emptied.
+      use-null-for-missing-reference-values: true
   autoconfigure:
     # Otherwise Spring Boot creates a default user and logs its password
     exclude: org.springframework.boot.security.autoconfigure.UserDetailsServiceAutoConfiguration
@@ -19,6 +26,9 @@ server:
 
 app:
   jwt-secret: ${JWT_SECRET:}
+  encryption-key: ${APP_ENCRYPTION_KEY:}
+  public-url: ${APP_PUBLIC_URL:http://localhost:5173}
+  electricity-warn-price: ${ELECTRICITY_WARN_PRICE:2518}
   frontend-origin: ${FRONTEND_ORIGIN:http://localhost:5173}
 
 management:

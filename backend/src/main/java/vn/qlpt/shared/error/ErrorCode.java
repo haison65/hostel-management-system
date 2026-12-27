@@ -10,6 +10,9 @@ public enum ErrorCode {
   INVALID_CREDENTIALS(HttpStatus.UNAUTHORIZED, "Sai email hoặc mật khẩu"),
   NOT_FOUND(HttpStatus.NOT_FOUND, "Không tìm thấy dữ liệu"),
   EMAIL_TAKEN(HttpStatus.CONFLICT, "Email đã có người dùng"),
+  HAS_OPEN_CONTRACT(HttpStatus.CONFLICT, "Vẫn còn hợp đồng chưa kết thúc"),
+  PRICE_IN_USE(HttpStatus.CONFLICT, "Giá này đã nằm trong hóa đơn phát hành"),
+  CONSENT_REQUIRED(HttpStatus.UNPROCESSABLE_CONTENT, "Cần người thuê đồng ý"),
   TOO_MANY_ATTEMPTS(HttpStatus.TOO_MANY_REQUESTS, "Đăng nhập sai quá nhiều lần");
 
   private final HttpStatus status;

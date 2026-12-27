@@ -33,6 +33,11 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
   }
 
   @ExceptionHandler
+  ProblemDetail handle(InvalidFieldException ex) {
+    return invalid(List.of(new FieldProblem(ex.field(), ex.getMessage())));
+  }
+
+  @ExceptionHandler
   ProblemDetail handle(AuthenticationException ex) {
     return Problems.of(ErrorCode.UNAUTHENTICATED, null);
   }
@@ -60,9 +65,9 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         ex,
         ex.getBindingResult().getAllErrors().stream()
             .map(e ->
-                new FieldProblem(
-                    e instanceof FieldError f ? f.getField() : e.getObjectName(),
-                    e.getDefaultMessage())),
+                e instanceof FieldError f
+                    ? new FieldProblem(f.getField(), message(f))
+                    : new FieldProblem(e.getObjectName(), e.getDefaultMessage())),
         headers,
         request);
   }
@@ -89,16 +94,25 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         request);
   }
 
+  /** The default message for "page=abc" talks about Java types. */
+  private static String message(FieldError error) {
+    return error.isBindingFailure() ? "Không đúng định dạng" : error.getDefaultMessage();
+  }
+
   private static String fieldName(MessageSourceResolvable error, String parameter) {
     return error instanceof FieldError f ? f.getField() : parameter;
   }
 
   private ResponseEntity<Object> invalid(
       Exception ex, Stream<FieldProblem> errors, HttpHeaders headers, WebRequest request) {
-    List<FieldProblem> list = errors.toList();
+    return handleExceptionInternal(
+        ex, invalid(errors.toList()), headers, HttpStatus.BAD_REQUEST, request);
+  }
+
+  private static ProblemDetail invalid(List<FieldProblem> errors) {
     ProblemDetail problem = Problems.of(ErrorCode.VALIDATION_ERROR, null);
-    problem.setProperty("errors", list);
-    return handleExceptionInternal(ex, problem, headers, HttpStatus.BAD_REQUEST, request);
+    problem.setProperty("errors", errors);
+    return problem;
   }
 
   /** Every error Spring MVC raises itself ends here, so none of them escapes the format. */
