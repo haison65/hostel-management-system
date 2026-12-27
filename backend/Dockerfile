@@ -7,7 +7,8 @@ COPY src src
 RUN --mount=type=cache,target=/root/.m2 sh mvnw -B -ntp -q package -DskipTests
 
 FROM eclipse-temurin:21-jre-alpine
-RUN adduser -D app
+# docker-compose.yml keeps a generated key in /keys
+RUN adduser -D app && install -d -o app -m 700 /keys
 USER app
 COPY --from=build /app/target/qlpt.jar /app/qlpt.jar
 EXPOSE 8080

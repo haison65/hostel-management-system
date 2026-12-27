@@ -31,7 +31,23 @@ services:
       DATABASE_PASSWORD: ${DATABASE_PASSWORD:-qlpt}
       # Empty: the backend makes up a key that lasts until it restarts
       JWT_SECRET: ${JWT_SECRET:-}
+      # Empty: the entrypoint below makes up a key and keeps it next to the database
+      APP_ENCRYPTION_KEY: ${APP_ENCRYPTION_KEY:-}
+      APP_PUBLIC_URL: ${APP_PUBLIC_URL:-http://localhost:5173}
       FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:-http://localhost:5173}
+      ELECTRICITY_WARN_PRICE: ${ELECTRICITY_WARN_PRICE:-2518}
+    volumes:
+      - backend-keys:/keys
+    entrypoint:
+      - sh
+      - -c
+      - |
+        if [ -z "$$APP_ENCRYPTION_KEY" ]; then
+          umask 077
+          [ -s /keys/encryption ] || head -c 32 /dev/urandom | base64 > /keys/encryption
+          export APP_ENCRYPTION_KEY="$$(cat /keys/encryption)"
+        fi
+        exec java -jar /app/qlpt.jar
     ports:
       # This machine only: the backend believes X-Forwarded-For, which nginx sets
       - "127.0.0.1:8080:8080"
@@ -59,3 +75,4 @@ services:
 
 volumes:
   postgres-data:
+  backend-keys:
