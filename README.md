@@ -21,6 +21,14 @@ docker compose up --build
 
 Không cần file `.env`: giá trị mặc định trong `docker-compose.yml` chỉ dành cho máy phát triển. Muốn đổi thì chép `.env.example` thành `.env`. Khi `JWT_SECRET` trống, máy chủ tự sinh khóa mới sau mỗi lần khởi động. Khi `APP_ENCRYPTION_KEY` trống, khóa được sinh một lần và giữ trong volume `backend-keys`. Mất khóa này là mất số giấy tờ và khóa webhook đã lưu, nên khi dùng thật hãy tự đặt khóa và cất một bản riêng.
 
+Tạo dữ liệu mẫu, khi hệ thống đang chạy (cần Node 22 trở lên):
+
+```sh
+node scripts/seed-demo.mjs
+```
+
+Đăng nhập bằng `chutro@example.com`, mật khẩu là `SEED_PASSWORD` trong `.env`. Chạy lại không tạo trùng.
+
 Xóa sạch dữ liệu để chạy lại từ đầu: `docker compose down -v`.
 
 ## Kiểm tra

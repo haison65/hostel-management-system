@@ -64,7 +64,7 @@ Ghi những chỗ `docs/SRS.md` chưa nói tới, hoặc nói hai cách khác nh
 | Số giấy tờ | 8 đến 20 chữ và số, bốn ký tự cuối là số | Đủ cho CCCD, CMND cũ và hộ chiếu. Lược đồ chỉ nhận bốn chữ số cuối |
 | Khóa webhook | 32 byte ngẫu nhiên viết dạng base64url. Chính chuỗi đó là khóa HMAC | Chủ trọ dán được vào SePay, không ai phải giải mã |
 | Danh sách ngân hàng | File `banks.json` trong kho mã, 58 ngân hàng, lấy từ thư viện `vietnam-qr-pay` 1.6.0 (giấy phép MIT). Bỏ BIDC vì chưa dùng được, bỏ LienVietPostBank, Ocean Bank và DongA Bank vì là tên cũ | Đặc tả đòi danh sách có mã BIN mà không chỉ nguồn. Để sẵn trong kho thì không phụ thuộc mạng |
-| `SEED_PASSWORD` | Chuyển sang P9 trong `.env.example` | Lệnh tạo dữ liệu mẫu cần hợp đồng và hóa đơn. P2 chứng minh phần danh mục bằng `AppendixCTest` |
+| Lệnh tạo dữ liệu mẫu | `scripts/seed-demo.mjs` tạo phần danh mục của phụ lục C qua API, chạy lại chỉ thêm phần còn thiếu. `SEED_PASSWORD` trống thì lệnh tự sinh và ghi vào `.env`. Hợp đồng, hóa đơn, giao dịch thêm dần theo giai đoạn | Đi qua API nên dữ liệu mẫu chịu đúng các kiểm tra như người dùng thật. Viết bằng Node vì kho mã đã cần Node, không phải thêm công cụ |
 | Trang `/` của chủ trọ | Hướng dẫn ba bước đầu tiên | Bảng điều khiển thuộc P8 |
 
 Việc phải nhớ ở giai đoạn sau:
