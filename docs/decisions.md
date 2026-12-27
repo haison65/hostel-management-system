@@ -44,6 +44,34 @@ Ghi những chỗ `docs/SRS.md` chưa nói tới, hoặc nói hai cách khác nh
 | Thử trên điện thoại | Cần HTTPS | NFR-SEC-05 đòi cookie `Secure`. Trình duyệt chỉ miễn cho `localhost` |
 | `APP_PUBLIC_URL` | Bắt đầu dùng từ P2 | P1 chưa dựng liên kết nào |
 
+## P2
+
+| Việc | Quyết định | Vì sao |
+| --- | --- | --- |
+| `ROOM_IN_MAINTENANCE`, AT-21, AT-30, AT-31 | Làm ở P4, P6 và P3 | Bảng 11.4 ghi chúng cạnh yêu cầu của P2, nhưng lập hợp đồng, webhook và cách tính tiền thuộc các giai đoạn đó theo mục 12.2 |
+| Trùng mã phòng, tên dịch vụ, ngày hiệu lực của giá, tài khoản ngân hàng | `VALIDATION_ERROR` kèm tên trường | Phụ lục B không có mã riêng. Phát hiện bằng ràng buộc `UNIQUE`, không kiểm tra trước |
+| `APP_ENCRYPTION_KEY` để trống | Máy chủ không khởi động. Riêng `docker compose` tự sinh khóa ở lần chạy đầu và giữ trong volume `backend-keys` | Khóa sinh lại sau mỗi lần khởi động như `JWT_SECRET` sẽ làm mất số giấy tờ và khóa webhook đã lưu. Kho mã vẫn không chứa khóa nào |
+| Thêm cả dãy phòng | API nhận danh sách mã phòng. Giao diện đổi “P101 đến P110” thành danh sách. Trùng một mã thì không tạo phòng nào | Máy chủ không phải đoán cách đánh số phòng của từng nhà |
+| Phòng có hợp đồng `PENDING` | Hiện “Chờ nhận phòng” | Tách “chờ cọc” và “đã cọc” cần hóa đơn cọc của P5 |
+| `PATCH` | Trường không gửi thì giữ nguyên, gửi `null` thì xóa | Đặc tả không nói |
+| Tiền có phần lẻ, ví dụ `2500000.5` | Từ chối | Tiền là số nguyên đồng. Mặc định của Jackson là lặng lẽ cắt phần lẻ |
+| Giờ trong câu trả lời | Kèm `+07:00` | Giống ví dụ ở mục 7.8 |
+| Nhà trọ đã lưu trữ | Nằm cuối danh sách, giao diện chỉ cho xem. Chưa mở lại được | FR-PROP-01 chỉ nói tới lưu trữ |
+| Tài khoản ngân hàng ngừng dùng | Không chọn mới được. Nhà trọ đang dùng thì giữ tới khi chủ trọ đổi | Ngừng dùng không được làm mất nơi nhận tiền của hóa đơn sau |
+| Nhật ký đổi giá | Ghi khi thêm, sửa, xóa giá, gắn với dịch vụ. Giá đầu tiên lúc tạo dịch vụ không ghi | Giá đầu tiên không phải là đổi giá. Gắn với dịch vụ thì xóa giá rồi vẫn tìm được |
+| Cảnh báo BR-24 | Câu `warning` trong câu trả lời của giá, khi đơn giá lớn hơn ngưỡng | BR-24 viết “cao hơn” nên bằng ngưỡng thì chưa cảnh báo |
+| Đồng ý lưu thông tin | Giao diện gửi có hoặc không, máy chủ ghi giờ và giữ mốc đầu tiên. Rút đồng ý khi còn số giấy tờ thì `CONSENT_REQUIRED` | Mốc giờ do máy chủ ghi mới dùng làm bằng chứng được. Giao diện báo trước rồi xóa số giấy tờ cùng lúc |
+| Số giấy tờ | 8 đến 20 chữ và số, bốn ký tự cuối là số | Đủ cho CCCD, CMND cũ và hộ chiếu. Lược đồ chỉ nhận bốn chữ số cuối |
+| Khóa webhook | 32 byte ngẫu nhiên viết dạng base64url. Chính chuỗi đó là khóa HMAC | Chủ trọ dán được vào SePay, không ai phải giải mã |
+| Danh sách ngân hàng | File `banks.json` trong kho mã, 58 ngân hàng, lấy từ thư viện `vietnam-qr-pay` 1.6.0 (giấy phép MIT). Bỏ BIDC vì chưa dùng được, bỏ LienVietPostBank, Ocean Bank và DongA Bank vì là tên cũ | Đặc tả đòi danh sách có mã BIN mà không chỉ nguồn. Để sẵn trong kho thì không phụ thuộc mạng |
+| `SEED_PASSWORD` | Chuyển sang P9 trong `.env.example` | Lệnh tạo dữ liệu mẫu cần hợp đồng và hóa đơn. P2 chứng minh phần danh mục bằng `AppendixCTest` |
+| Trang `/` của chủ trọ | Hướng dẫn ba bước đầu tiên | Bảng điều khiển thuộc P8 |
+
+Việc phải nhớ ở giai đoạn sau:
+
+- P4: lập hợp đồng phải khóa nhà trọ và phòng trước, rồi từ chối nhà đã lưu trữ và phòng bảo trì. Lưu trữ nhà trọ đã khóa dòng `properties`, nên hai việc không chen vào nhau.
+- P5: khi tính hóa đơn phải khóa dòng giá, để giá không bị sửa giữa lúc tính và lúc phát hành. Giá chỉ nằm trong hóa đơn nháp thì được phép xóa, nên phải bỏ các dòng nháp dùng giá đó trước, nếu không khóa ngoại sẽ báo lỗi 500.
+
 ## Chờ chủ dự án quyết định
 
 | Vấn đề | Cần quyết trước |
@@ -51,3 +79,5 @@ Ghi những chỗ `docs/SRS.md` chưa nói tới, hoặc nói hai cách khác nh
 | Trigger `trg_lines_only_draft` ở phụ lục A chỉ xét hóa đơn đích. SQL trực tiếp vẫn chuyển được dòng từ hóa đơn đã phát hành sang bản nháp, và xóa được hóa đơn đã phát hành chưa có khoản trả. Đã thử trên PostgreSQL 17 và 19. Đề xuất: thêm migration V2 xét cả `OLD.invoice_id` và chặn `DELETE` hóa đơn khác `DRAFT` | P5 |
 | FR-CONT-05 cho `move_out_date` từ `start_date`, phụ lục A đòi từ `billing_from`. Theo thứ tự ở mục 1.3 thì dùng `billing_from` | P4 |
 | `forgot-password` không giới hạn số lần gọi. Từ khi email được gửi thật, người lạ có thể làm đầy hộp thư của người khác. Đề xuất: tối đa một email mỗi phút cho mỗi tài khoản | P8 |
+| Phòng hoặc dịch vụ tạo nhầm chưa xóa được. Bảng `rooms` có cột `archived_at` nhưng không yêu cầu nào dùng tới. Hiện chỉ đổi được mã phòng và ngừng dùng dịch vụ | P4 |
+| Câu nêu mục đích khi xin đồng ý (NFR-PRI-01) do tôi viết: “Thông tin chỉ dùng để lập hợp đồng, gửi hóa đơn và liên hệ trong thời gian thuê.” | Trước khi dùng thật |
