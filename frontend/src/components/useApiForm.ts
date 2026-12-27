@@ -1,43 +1,77 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
-import { useForm, type DefaultValues, type FieldValues, type Path } from 'react-hook-form';
+import {
+  get,
+  useForm,
+  type DefaultValues,
+  type FieldError,
+  type FieldErrors,
+  type FieldValues,
+  type Path,
+  type UseFormReturn,
+} from 'react-hook-form';
 import type { z } from 'zod';
 import { ApiError } from '../lib/api';
 
-interface Options<Values extends FieldValues> {
-  schema: z.ZodType<Values, Values>;
-  defaultValues: DefaultValues<Values>;
-  submit: (values: Values) => Promise<unknown>;
+export const errorOf = (errors: FieldErrors, name: string) =>
+  (get(errors, name) as FieldError | undefined)?.message;
+
+/** Props for the Field with this name. */
+export const inputProps = <Input extends FieldValues>(
+  { register, formState }: Pick<UseFormReturn<Input>, 'register' | 'formState'>,
+  name: Path<Input>,
+) => ({ ...register(name), error: errorOf(formState.errors, name) });
+
+interface Options<Input extends FieldValues, Output> {
+  /** Checks what is in the inputs and turns it into what `submit` needs. */
+  schema: z.ZodType<Output, Input>;
+  defaultValues: DefaultValues<NoInfer<Input>>;
+  submit: (values: Output) => Promise<unknown>;
+  /** The input for a field of the API, where the names differ. */
+  inputOf?: (apiField: string) => string;
+  /** Values to set after saving, for a form that stays open. */
+  afterSave?: Partial<NoInfer<Input>>;
 }
 
 /**
  * A form that is checked in the browser and then sent to the API. Errors the server reports for a
  * field appear next to it, everything else is left in `error` for an ErrorNotice.
  */
-export function useApiForm<Values extends FieldValues>(options: Options<Values>) {
-  const { schema, defaultValues, submit } = options;
-  const form = useForm<Values, unknown, Values>({ resolver: zodResolver(schema), defaultValues });
+export function useApiForm<Input extends FieldValues, Output>(options: Options<Input, Output>) {
+  const { schema, defaultValues, submit, inputOf = (field) => field, afterSave } = options;
+  const form = useForm<Input, unknown, Output>({ resolver: zodResolver(schema), defaultValues });
   const mutation = useMutation({ mutationFn: submit });
-  const { errors } = form.formState;
+  const { isDirty } = form.formState;
 
-  const fieldErrors = (error: unknown) =>
-    error instanceof ApiError ? error.errors.filter(({ field }) => field in defaultValues) : [];
+  const isInput = (name: string) => get(form.getValues(), name) !== undefined;
+  const problems = mutation.error instanceof ApiError ? mutation.error.errors : [];
+  const allNextToInputs =
+    problems.length > 0 && problems.every(({ field }) => isInput(inputOf(field)));
+
+  const save = async (values: Output) => {
+    try {
+      await mutation.mutateAsync(values);
+      form.reset({ ...form.getValues(), ...afterSave });
+    } catch (error) {
+      if (!(error instanceof ApiError)) return;
+      error.errors
+        .map(({ field, message }) => ({ name: inputOf(field), message }))
+        .filter(({ name }) => isInput(name))
+        .forEach(({ name, message }, index) =>
+          form.setError(name as Path<Input>, { message }, { shouldFocus: index === 0 }),
+        );
+    }
+  };
 
   return {
-    /** Props for the Field with this name. */
-    field: (name: Path<Values>) => ({
-      ...form.register(name),
-      error: errors[name]?.message as string | undefined,
-    }),
-    onSubmit: form.handleSubmit((values) =>
-      mutation.mutateAsync(values).catch((error: unknown) => {
-        fieldErrors(error).forEach(({ field, message }, index) =>
-          form.setError(field as Path<Values>, { message }, { shouldFocus: index === 0 }),
-        );
-      }),
-    ),
+    /** For a FormProvider or useWatch. */
+    form,
+    field: (name: Path<Input>) => inputProps(form, name),
+    onSubmit: form.handleSubmit(save),
     isPending: mutation.isPending,
     isSuccess: mutation.isSuccess,
-    error: fieldErrors(mutation.error).length > 0 ? null : mutation.error,
+    /** Saved, and nothing changed since. */
+    isSaved: mutation.isSuccess && !isDirty,
+    error: allNextToInputs ? null : mutation.error,
   };
 }
