@@ -5,7 +5,7 @@ import { Field } from '../../components/Field';
 import { Page } from '../../components/Page';
 import { useApiForm } from '../../components/useApiForm';
 import { api } from '../../lib/api';
-import { email } from './fields';
+import { email } from '../../lib/fields';
 
 const schema = z.object({ email });
 

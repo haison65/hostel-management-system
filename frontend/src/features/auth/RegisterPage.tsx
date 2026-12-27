@@ -7,8 +7,9 @@ import { Page } from '../../components/Page';
 import { TextLink } from '../../components/TextLink';
 import { useApiForm } from '../../components/useApiForm';
 import { api } from '../../lib/api';
+import { email, required } from '../../lib/fields';
 import { AccountGate } from './AccountGate';
-import { email, newPassword, newPasswordHint, required } from './fields';
+import { newPassword, newPasswordHint } from './fields';
 import { homeOf, useLogin } from './session';
 
 export function RegisterPage() {

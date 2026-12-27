@@ -7,8 +7,8 @@ import { Field } from '../../components/Field';
 import { Page } from '../../components/Page';
 import { TextLink } from '../../components/TextLink';
 import { useApiForm } from '../../components/useApiForm';
+import { required } from '../../lib/fields';
 import { AccountGate } from './AccountGate';
-import { required } from './fields';
 import { ForgotPasswordForm } from './ForgotPasswordForm';
 import { homeOf, useLogin } from './session';
 
