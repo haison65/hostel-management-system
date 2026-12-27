@@ -1,8 +1,15 @@
-import { Navigate, Outlet, useLocation } from 'react-router';
+import { Navigate, NavLink, Outlet, useLocation } from 'react-router';
 import { Button } from '../../components/Button';
 import { ErrorNotice } from '../../components/ErrorNotice';
 import { AccountGate } from './AccountGate';
 import { homeOf, useLogout, type Account } from './session';
+
+const OWNER_PAGES = [
+  { path: '/', label: 'Tổng quan' },
+  { path: '/properties', label: 'Nhà trọ' },
+  { path: '/tenants', label: 'Người thuê' },
+  { path: '/bank-accounts', label: 'Ngân hàng' },
+];
 
 /** The frame around all pages of one role (SRS 9.2). The server checks the role again. */
 export function SignedIn({ role }: { role: Account['role'] }) {
@@ -36,6 +43,20 @@ function Header({ account }: { account: Account }) {
         </div>
       </div>
       <ErrorNotice error={logout.error} />
+      {account.role === 'OWNER' && (
+        <nav aria-label="Trang quản lý" className="mx-auto flex max-w-5xl flex-wrap px-1">
+          {OWNER_PAGES.map(({ path, label }) => (
+            <NavLink
+              key={path}
+              to={path}
+              end={path === '/'}
+              className="flex min-h-12 items-center border-b-4 border-transparent px-2 text-sm focus-visible:outline-2 focus-visible:outline-teal-700 aria-[current=page]:border-teal-700 aria-[current=page]:font-medium sm:px-3 sm:text-base"
+            >
+              {label}
+            </NavLink>
+          ))}
+        </nav>
+      )}
     </header>
   );
 }
