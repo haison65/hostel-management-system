@@ -10,6 +10,7 @@ import vn.qlpt.shared.error.AppException;
 import vn.qlpt.shared.error.Constraints;
 import vn.qlpt.shared.error.ErrorCode;
 
+/** Profiles for other modules, inside their transaction. */
 @Service
 @Transactional(propagation = Propagation.MANDATORY)
 public class TenantService {
@@ -26,19 +27,16 @@ public class TenantService {
 
   /** Locks the profile, so that two invitations for one person are handled one after the other. */
   public Profile lockForOwner(UUID tenantId, UUID ownerId) {
-    return profile(tenants.findByIdAndOwnerId(tenantId, ownerId).orElseThrow(TenantService::none));
+    return profile(tenants.lock(tenantId, ownerId).orElseThrow(TenantService::none));
   }
 
   /** For callers that hold another proof than ownership, such as an invitation. */
   public Profile lock(UUID tenantId) {
-    return profile(tenants.findById(tenantId).orElseThrow(TenantService::none));
+    return profile(tenants.lock(tenantId).orElseThrow(TenantService::none));
   }
 
   public void linkAccount(UUID tenantId, UUID userId) {
-    tenants
-        .findById(tenantId)
-        .orElseThrow(TenantService::none)
-        .linkAccount(userId, clock.instant());
+    tenants.lock(tenantId).orElseThrow(TenantService::none).linkAccount(userId, clock.instant());
     try {
       tenants.flush();
     } catch (DataIntegrityViolationException ex) {
