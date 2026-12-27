@@ -34,6 +34,10 @@ export function problem(status: number, code: string, rest: object = {}) {
   );
 }
 
+/** One page of a list (SRS 7.1). */
+export const page = (items: object[], rest: object = {}) =>
+  Response.json({ items, page: 0, size: 20, total: items.length, ...rest });
+
 const unexpected: string[] = [];
 
 export function fakeServer(server: FakeServer) {
@@ -92,6 +96,10 @@ export async function fill(fields: Record<string, string>) {
 
 export async function press(name: string) {
   fireEvent.click(await screen.findByRole('button', { name }));
+}
+
+export async function tick(label: string) {
+  fireEvent.click(await screen.findByLabelText(label));
 }
 
 export const heading = (name: string) => screen.findByRole('heading', { level: 1, name });
